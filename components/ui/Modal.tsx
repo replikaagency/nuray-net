@@ -1,0 +1,80 @@
+'use client'
+
+import { useEffect } from 'react'
+import { X } from 'lucide-react'
+import { cn } from '@/lib/utils/cn'
+import { Button } from './Button'
+
+interface ModalProps {
+  open: boolean
+  onClose: () => void
+  title?: string
+  children: React.ReactNode
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  className?: string
+  /** En mobile, el modal ocupa toda la pantalla */
+  fullScreenMobile?: boolean
+}
+
+const sizeMap: Record<string, string> = {
+  sm: 'max-w-md',
+  md: 'max-w-lg',
+  lg: 'max-w-2xl',
+  xl: 'max-w-4xl',
+}
+
+export function Modal({ open, onClose, title, children, size = 'md', className, fullScreenMobile = true }: ModalProps) {
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    if (open) document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [open, onClose])
+
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => { document.body.style.overflow = '' }
+  }, [open])
+
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Content */}
+      <div
+        className={cn(
+          'relative w-full bg-surface-card border-surface-border shadow-2xl animate-slide-up',
+          // Mobile full-screen
+          fullScreenMobile
+            ? 'rounded-t-2xl md:rounded-xl border-t md:border max-h-[95dvh] overflow-y-auto'
+            : 'rounded-xl border max-h-[90dvh] overflow-y-auto',
+          // Desktop max-width
+          `md:${sizeMap[size]}`,
+          className
+        )}
+      >
+        {title && (
+          <div className="flex items-center justify-between px-5 py-4 md:px-6 md:py-5 border-b border-surface-border sticky top-0 bg-surface-card z-10">
+            <h2 className="text-lg font-semibold text-white">{title}</h2>
+            <Button variant="ghost" size="icon" onClick={onClose}>
+              <X size={16} />
+            </Button>
+          </div>
+        )}
+        <div className="p-5 md:p-6 pb-safe">{children}</div>
+      </div>
+    </div>
+  )
+}
